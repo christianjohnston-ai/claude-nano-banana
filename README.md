@@ -95,7 +95,8 @@ visibly changed (moved more than 30 out of 255):
 
 **Pull a picture apart into layers and put it back together.** A clean background plus one transparent layer per
 object. Nano Banana 3 draws each layer, so a layer can come back moved or resized. In this test the croissant came
-back 2.4 times too big and re-centred. The skill finds where every layer really belongs and puts it back. The rebuilt
+back 2.4 times too big and re-centred, and it did the same in two more tries, even with Google's own recommended
+wording. The skill finds where every layer really belongs and puts it back. The rebuilt
 picture then differs from the original in 6.6 % of its pixels, against 19.1 % with the layers stacked as returned
 (what is left is mostly the shadows the layers do not carry).
 
@@ -121,8 +122,9 @@ launch.)
 - Faces: early users report that the model can warp faces. Check people closely, and only edit photos of people who
   agreed to it.
 - Some features Google documents for this model are included but marked "not yet tested by us": the one-call layer
-  split, hard masks, upscaling, and layered SVG output. The skill tells Claude to check those results before trusting
-  them.
+  split, hard masks and upscaling. The skill tells Claude to check those results before trusting them. The
+  transparent-background setting, 2K output and SVG output with editable text were tested through Higgsfield, which
+  runs the same model.
 - Nothing is retried automatically, so a failed call never charges you twice.
 
 ## What is in this repository

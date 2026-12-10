@@ -51,7 +51,7 @@ body    {"contents": [{"parts": [ {"inlineData": {"mimeType": "image/jpeg", "dat
 |---|---|---|
 | `imageConfig.aspectRatio` | 1:1, 1:4, 1:8, 2:3, 3:2, 3:4, 4:1, 4:3, 4:5, 5:4, 8:1, 9:16, 16:9, 21:9 | LIVE for 4:5. [G1] When omitted, the output matches the input's size, or is 1:1 with no input. Google recommends passing the input's own ratio for edits and layers to prevent drift. |
 | `imageConfig.imageSize` | `1K` (default), `2K`, `4K`, `8K` | [G1][G2]. 8K is listed in the guide but not in the general API reference [G3]: test before relying on it. 512 px is not supported on this model. |
-| `imageConfig.background` | `AUTO` (default), `TRANSPARENT`, `OPAQUE` | [G1]. TRANSPARENT forces an RGBA PNG; TRANSPARENT + `image/jpeg` output = HTTP 400. Our live cutouts worked without it. |
+| `imageConfig.background` | `AUTO` (default), `TRANSPARENT`, `OPAQUE` | [G1]. TRANSPARENT forces an RGBA PNG; TRANSPARENT + `image/jpeg` output = HTTP 400. Our live cutouts worked without it; through Higgsfield the transparent setting returned real RGBA (2026-12-10). |
 | `imageConfig.task` | `UPSCALE`, `SVG_LAYERING` | [G1][G3]. See below. |
 | `generationConfig.thinkingConfig.thinkingLevel` | `MINIMAL`, `MEDIUM` (default), `HIGH` | [G1]. Higher plans better for dense layouts and occlusions, slower. |
 | `Part.imageMetadata.referenceType` | `BASE_IMAGE`, `MASK` | [G1][G3]. Hard-mask editing, see below. |
@@ -78,8 +78,26 @@ Pixel sizes by aspect ratio and tier [G1] (1K / 2K / 4K / 8K):
 | Point at an object by drawing | Send the clean original AND a copy with a red box/circle drawn on it; say "Image 2 has a red box around ..., extract ONLY that from Image 1" | DOCS [G1] |
 | Reference images | Each picture is its own `inlineData` part; up to 14 in total; best fidelity up to 10 objects and 4 characters | DOCS [G1] |
 | Upscale | Parts: images only (any text = 400). `imageConfig: {task: "UPSCALE", imageSize: "2K"/"4K"/"8K"}`, no `aspectRatio` (= 400). Default 2K. 8K needs a 2K-or-larger input (upscale to 2K first). One output per input. | DOCS [G1] |
-| Layered SVG | `imageConfig: {task: "SVG_LAYERING", aspectRatio, imageSize}`; returns `image/svg+xml` (editable `<text>`, `<g>` groups) plus a flattened `image/png` preview, both as `inlineData`. Single turn only. | DOCS [G1] |
+| Layered SVG | `imageConfig: {task: "SVG_LAYERING", aspectRatio, imageSize}`; returns `image/svg+xml` (editable `<text>`, `<g>` groups) plus a flattened `image/png` preview, both as `inlineData`. Single turn only. | DOCS [G1]; the model's SVG output tested through Higgsfield (editable text, see below) |
 | Thought images | With thinking on, the response can hold interim parts marked `thought: true`; skip them and use the rest | DOCS [G1] (nb3.py skips them) |
+
+## Tested through Higgsfield (2026-12-10)
+
+Higgsfield (a third-party app) runs `gemini-nano-banana-3` and exposes most of the same settings (`background`,
+`resolution` 1k-8k, `thinking_level`, `output_format` incl. `svg`, a `mask`, reference images). We ran 8 jobs there.
+This tests the **model**, not nb3.py's own calls to Google's API (those are the LIVE rows above).
+
+| Test | Result |
+|---|---|
+| Edit with nb3.py's exact wording (recolour the mug to #FF6B35) | 2.55 % of pixels changed; 0.61 % outside the mug's box (PASS) |
+| Remove with nb3.py's wording | 2.62 % changed; 0.15 % outside the mug's box (PASS) |
+| `background: transparent` | real RGBA PNGs (84 to 87 % fully transparent) |
+| Croissant cutout with Google's documented wording + `transparent` | came back 2.1x too big and moved 187/142 px: **the drift is not fixed by Google's wording or the field** |
+| Croissant cutout with our wording + `transparent` | 2.3x too big, moved 225/184 px |
+| Puppy cutout with nb3.py's `--complete` wording | RGBA, paws drawn, in place (3 px off) |
+| 2K edit (`resolution: 2k`) | 1817x2272, exactly Google's 4:5 2K size; 3.14 % changed, 1.2 % outside the mug's box (a warmer bounce of light on the sill) |
+| SVG output | a real SVG (2.8 MB): 2 editable `<text>` elements with the exact words asked for, 6 `<g>` groups, 2 embedded raster images, the font embedded |
+| One-call layer split prompt | Higgsfield returned ONE image (the clean background). It shows only the first image of a job, so the split itself is still untested |
 
 ## Price (Google's own page)
 

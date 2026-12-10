@@ -6,7 +6,10 @@ Each entry: what you see, why it happens, what to do. "Measured" means we saw it
 
 **Symptom:** stacked back on the picture, a layer sits in the wrong place or at the wrong size. Measured: of 4
 cutouts from one café photo, 3 came back exactly in place, and the croissant came back 2.4x too big and re-centred.
-**Why:** the model draws every layer; it does not copy pixels. "Same position" is a request, not a guarantee.
+We asked for the croissant twice more (through Higgsfield, 2026-12-10), once with Google's own documented wording and
+`background: TRANSPARENT`: it came back 2.1x and 2.3x too big both times. Better wording does not fix it.
+**Why:** the model draws every layer; it does not copy pixels. "Same position" is a request, not a guarantee. A small
+object on a plate seems to get "presented" like a product shot.
 **Fix:** never stack layers blind. `nb3.py cutout` prints a position check; `restack.py` (and `nb3.py layers`) find
 each layer's real position and scale on the original and put it back. On known moves the line-up is accurate to
 1 px; on a layer the model re-drew in a new shape (the croissant) it lands within about 10 to 15 px, because the
@@ -114,6 +117,22 @@ never make a picture that could pass as a real record of something that did not 
 **Why:** the model keeps the scene's light and shadow, which is what makes it look real.
 **Fix:** check the lit side of the object. If you need a flat brand colour (a logo, a graphic), do that part in a
 design tool.
+
+## SVG output is big and not all vector
+
+**Symptom:** the SVG is several MB and parts of it are pictures, not shapes.
+**Why:** measured through Higgsfield (2026-12-10): a poster SVG was 2.8 MB, with its 2 lines of text as real editable
+`<text>` elements and 6 groups, but 2 embedded raster images and an embedded font.
+**Fix:** edit the words freely in any SVG editor; treat the artwork parts as pictures. Use the PNG preview to check it.
+
+## A third-party app shows only one picture from a layer split
+
+**Symptom:** you send the one-call layer split prompt through an app other than Google's API and get one picture back:
+the clean background.
+**Why:** the split returns several images in one response; some apps show only the first. Measured on Higgsfield
+(2026-12-10).
+**Fix:** use `nb3.py layers` against Google's API (it saves every returned image), or the default proven path
+(background + one cutout per object).
 
 ## Installing Pillow fails with "externally-managed-environment"
 

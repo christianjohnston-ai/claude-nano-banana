@@ -56,7 +56,7 @@ fields and sources: [references/api-notes.md](references/api-notes.md).
 | the picture split into layers | `nb3.py layers IMAGE "the sign" "the plant" "the mug"` (2 to 5 objects) | proven path: clean background + one cutout each, then lines every layer up and re-stacks it |
 | an edit fenced to an exact area | `nb3.py edit IMAGE "..." --mask mask.png` | Google's hard mask: PNG, same size, white = may change. Not yet tested by us |
 | a bigger version | `nb3.py upscale IMAGE --size 4K` | pictures only, no prompt; 8K needs a 2K input. Not yet tested by us |
-| a layered SVG with editable text | `nb3.py svg "PROMPT"` | returns `.svg` + `.png` preview. Not yet tested by us |
+| a layered SVG with editable text | `nb3.py svg "PROMPT"` | returns `.svg` + `.png` preview. The model's SVG (real editable text) tested through Higgsfield; this request not yet sent by us |
 | to know what was spent | `nb3.py ledger` | every call, file and cost |
 
 `IMAGE` can be a path, `last` (the newest picture made in the output folder), or a name given earlier with `--name`.
@@ -64,6 +64,8 @@ Add `--dry-run` to any command to see the exact request without sending it (free
 
 "Not yet tested by us" means Google documents it for this model (references/api-notes.md) but we have not sent that
 request ourselves. Use it, then look at the result before you trust it, and tell the person it is the first try.
+"Tested through Higgsfield" means the model did it in Higgsfield, an app that runs the same model with the same
+settings; the request nb3.py sends to Google for it has not been sent yet.
 
 ## Write the prompt like this
 
@@ -114,7 +116,8 @@ differs from the original (`restacked.png`, `restacked_diff.png`, `layers.json`)
 
 ## Traps (the full list is in references/gotchas.md)
 
-- Cutouts can come back moved or resized even when told to keep their place (1 of our 4 did): check, then line up.
+- Cutouts can come back moved or resized even when told to keep their place. The croissant did it 3 times out of 3,
+  even with Google's own wording and the transparent setting. Check, then line up.
 - Layers lose their cast shadows, so re-stacked objects can look like they float.
 - Every edit redraws the whole picture: tiny shifts everywhere are normal; untouched pixels are never byte-exact.
 - Hidden parts (paws, the wall behind a mug) are invented, not recovered.

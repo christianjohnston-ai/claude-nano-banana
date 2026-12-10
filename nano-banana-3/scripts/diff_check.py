@@ -81,10 +81,13 @@ def compare(before: str | Path, after: str | Path, threshold: int = 30, box: str
     b_im, a_im = load_rgb(before), load_rgb(after)
     res: dict = {"before": str(before), "after": str(after), "threshold": threshold,
                  "before_size": list(b_im.size), "after_size": list(a_im.size), "size_changed": b_im.size != a_im.size}
+    # A new SHAPE means the framing moved, which breaks "keep everything else the same". A new size with the same
+    # shape is just a resolution change (e.g. an edit made at 2K from a 1K picture: 895x1120 -> 1817x2272, measured
+    # 2026-12-10) and is fine. Shapes within 1 % count as the same (Google's sizes are rounded).
+    ratio_b, ratio_a = b_im.size[0] / b_im.size[1], a_im.size[0] / a_im.size[1]
+    res["shape_changed"] = abs(ratio_a / ratio_b - 1) > 0.01
     if res["size_changed"]:
-        # The model changed the framing or the resolution. Compare at the before size so the numbers still mean
-        # something, and say so: a size change alone is a warning sign for "keep everything else the same".
-        a_im = a_im.resize(b_im.size, Image.LANCZOS)
+        a_im = a_im.resize(b_im.size, Image.LANCZOS)  # compare at the before size so the numbers still mean something
     b = np.asarray(b_im).astype(np.int16)
     a = np.asarray(a_im).astype(np.int16)
     d = np.abs(a - b).max(axis=2)
@@ -118,15 +121,15 @@ def compare(before: str | Path, after: str | Path, threshold: int = 30, box: str
         res["outside_changed_pct"] = round(100 * float(changed[outside].mean()) if outside.any() else 0.0, 2)
         res["inside_changed_pct"] = round(100 * float(changed[allowed].mean()) if allowed.any() else 0.0, 2)
         res["share_of_change_inside"] = round(100 * float(changed[allowed].sum()) / max(int(changed.sum()), 1), 1)
-        ok = res["outside_changed_pct"] <= max_outside and not res["size_changed"]
+        ok = res["outside_changed_pct"] <= max_outside and not res["shape_changed"]
         res["verdict"] = "PASS" if ok else "FAIL"
         res["verdict_reason"] = (f"{res['outside_changed_pct']} % of the pixels outside the allowed area changed "
-                                 f"(limit {max_outside:g} %)" + ("; the picture size changed" if res["size_changed"] else ""))
+                                 f"(limit {max_outside:g} %)" + ("; the picture's shape changed" if res["shape_changed"] else ""))
     else:
-        local = res["changed_pct"] <= LOCAL_LIMIT and not res["size_changed"]
+        local = res["changed_pct"] <= LOCAL_LIMIT and not res["shape_changed"]
         res["verdict"] = "LOCAL" if local else "WIDE"
         res["verdict_reason"] = (f"{res['changed_pct']} % of pixels changed; local means at most {LOCAL_LIMIT:g} %"
-                                 + ("; the picture size changed" if res["size_changed"] else ""))
+                                 + ("; the picture's shape changed" if res["shape_changed"] else ""))
     if res["mean_shift"] > 8:
         res["warning"] = ("the whole picture shifted in tone or colour (average move "
                           f"{res['mean_shift']}/255), even where nothing visibly changed")
@@ -150,8 +153,10 @@ def compare(before: str | Path, after: str | Path, threshold: int = 30, box: str
 def report(res: dict) -> str:
     lines = [f"before: {res['before']} {res['before_size'][0]}x{res['before_size'][1]}",
              f"after:  {res['after']} {res['after_size'][0]}x{res['after_size'][1]}"]
-    if res["size_changed"]:
-        lines.append("WARNING: the picture size changed, so the framing may have moved (compared at the before size)")
+    if res["shape_changed"]:
+        lines.append("WARNING: the picture's shape changed, so the framing moved (compared at the before size)")
+    elif res["size_changed"]:
+        lines.append("note: same shape, new resolution (compared at the before size)")
     lines.append(f"changed: {res['changed_pct']} % of pixels (moved more than {res['threshold']}/255)")
     if res["change_box"]:
         x0, y0, x1, y1 = res["change_box"]

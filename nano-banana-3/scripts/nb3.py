@@ -613,7 +613,7 @@ def main() -> None:
     p.add_argument("prompt")
     p.add_argument("--aspect", choices=list(ASPECTS), help="output shape (default 1:1)")
     p.add_argument("--ref", action="append", help="a reference picture (repeat, up to 14)")
-    p.add_argument("--transparent", action="store_true", help="transparent background for stickers and icons (Google's documented background=TRANSPARENT; not yet tested by us)")
+    p.add_argument("--transparent", action="store_true", help="transparent background for stickers and icons (Google's documented background=TRANSPARENT; the model honoured it through Higgsfield, 2026-12-10)")
     p.set_defaults(func=cmd_generate)
 
     p = sub.add_parser("edit", parents=[common, sizing, editing], help="change only what you name")
@@ -634,7 +634,7 @@ def main() -> None:
     p.add_argument("--standalone", action="store_true", help="centred sticker/product cutout instead of in place "
                    "(Google's documented wording; not yet tested by us)")
     p.add_argument("--force-transparent", action="store_true", help="also send imageConfig.background=TRANSPARENT "
-                   "(documented by Google; our tested cutouts did not need it)")
+                   "(documented by Google; returned real RGBA through Higgsfield; our cutouts did not need it)")
     p.add_argument("--extra", help="more instructions to add to the cutout prompt")
     p.add_argument("--no-check", action="store_true", help="skip the position check")
     p.set_defaults(func=cmd_cutout)
