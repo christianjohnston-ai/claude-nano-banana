@@ -1,0 +1,6 @@
+interface:
+  display_name: "Nano Banana 3"
+  short_description: "Edit images with Google's Nano Banana 3 and prove only what you asked for changed"
+  default_prompt: "Use $nano-banana-3 to change only one thing in this picture and prove nothing else moved."
+policy:
+  allow_implicit_invocation: true
